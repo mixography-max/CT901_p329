@@ -1,0 +1,874 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>全天球パノラマ「Mapillary」で世界をみてみよう</title>
+  <meta name="description" content="地理探究教科書 巻末付録 p.329 Mapillaryの解説ページ。パリ・ブリュッセル・宮崎平野の事例でMapillaryの使い方を学びます。">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+JP:wght@300;400;500;700;900&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <style>
+    /* ===== CSS Reset & Base ===== */
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    :root {
+      --color-bg: #0f1117;
+      --color-surface: #1a1d27;
+      --color-surface-2: #242836;
+      --color-surface-glass: rgba(26, 29, 39, 0.85);
+      --color-primary: #6c63ff;
+      --color-primary-light: #8b84ff;
+      --color-accent: #00d4aa;
+      --color-accent-2: #ff6b6b;
+      --color-text: #e8e9ed;
+      --color-text-muted: #9ca0b0;
+      --color-text-dim: #6b7084;
+      --color-border: rgba(255, 255, 255, 0.08);
+      --color-mapillary: #05CB63;
+      --color-mapillary-dark: #049a4b;
+      --radius-sm: 8px;
+      --radius-md: 12px;
+      --radius-lg: 16px;
+      --radius-xl: 24px;
+      --shadow-card: 0 4px 24px rgba(0, 0, 0, 0.3);
+      --shadow-glow: 0 0 40px rgba(108, 99, 255, 0.15);
+      --transition: 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+    }
+
+    html { scroll-behavior: smooth; }
+
+    body {
+      font-family: 'Noto Sans JP', 'Inter', sans-serif;
+      background: var(--color-bg);
+      color: var(--color-text);
+      line-height: 1.8;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    /* ===== Hero Section ===== */
+    .hero {
+      position: relative;
+      min-height: 70vh;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      text-align: center;
+      overflow: hidden;
+      padding: 60px 24px;
+    }
+
+    .hero::before {
+      content: '';
+      position: absolute;
+      inset: 0;
+      background:
+        radial-gradient(ellipse 80% 50% at 50% -20%, rgba(108, 99, 255, 0.2), transparent),
+        radial-gradient(ellipse 60% 40% at 80% 80%, rgba(0, 212, 170, 0.1), transparent),
+        radial-gradient(ellipse 60% 40% at 20% 80%, rgba(255, 107, 107, 0.08), transparent);
+      pointer-events: none;
+    }
+
+    .hero-content { position: relative; z-index: 1; max-width: 800px; }
+
+    .hero-badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      background: var(--color-surface-2);
+      border: 1px solid var(--color-border);
+      padding: 8px 20px;
+      border-radius: 100px;
+      font-size: 0.85rem;
+      color: var(--color-text-muted);
+      margin-bottom: 28px;
+      animation: fadeInUp 0.8s ease;
+    }
+
+    .hero-badge .dot {
+      width: 8px; height: 8px;
+      border-radius: 50%;
+      background: var(--color-mapillary);
+      animation: pulse 2s infinite;
+    }
+
+    .hero h1 {
+      font-size: clamp(2rem, 5vw, 3.2rem);
+      font-weight: 900;
+      line-height: 1.3;
+      margin-bottom: 20px;
+      animation: fadeInUp 0.8s ease 0.1s both;
+    }
+
+    .hero h1 .mapillary-text {
+      background: linear-gradient(135deg, var(--color-mapillary), #00e6b8);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+      background-clip: text;
+    }
+
+    .hero-description {
+      font-size: 1.05rem;
+      color: var(--color-text-muted);
+      max-width: 620px;
+      margin: 0 auto 36px;
+      animation: fadeInUp 0.8s ease 0.2s both;
+    }
+
+    .hero-link {
+      display: inline-flex;
+      align-items: center;
+      gap: 10px;
+      background: var(--color-mapillary);
+      color: #fff;
+      text-decoration: none;
+      padding: 14px 32px;
+      border-radius: 100px;
+      font-weight: 600;
+      font-size: 1rem;
+      transition: var(--transition);
+      animation: fadeInUp 0.8s ease 0.3s both;
+    }
+
+    .hero-link:hover {
+      background: var(--color-mapillary-dark);
+      transform: translateY(-2px);
+      box-shadow: 0 8px 30px rgba(5, 203, 99, 0.3);
+    }
+
+    /* ===== Navigation ===== */
+    .nav-sticky {
+      position: sticky;
+      top: 0;
+      z-index: 100;
+      background: var(--color-surface-glass);
+      backdrop-filter: blur(20px);
+      border-bottom: 1px solid var(--color-border);
+      padding: 0 24px;
+    }
+
+    .nav-inner {
+      max-width: 1000px;
+      margin: 0 auto;
+      display: flex;
+      gap: 4px;
+      overflow-x: auto;
+      scrollbar-width: none;
+    }
+
+    .nav-inner::-webkit-scrollbar { display: none; }
+
+    .nav-item {
+      flex-shrink: 0;
+      padding: 16px 20px;
+      color: var(--color-text-muted);
+      text-decoration: none;
+      font-size: 0.88rem;
+      font-weight: 500;
+      border-bottom: 2px solid transparent;
+      transition: var(--transition);
+      white-space: nowrap;
+    }
+
+    .nav-item:hover, .nav-item.active {
+      color: var(--color-mapillary);
+      border-bottom-color: var(--color-mapillary);
+    }
+
+    /* ===== Section Layout ===== */
+    .container {
+      max-width: 1000px;
+      margin: 0 auto;
+      padding: 0 24px;
+    }
+
+    section {
+      padding: 80px 0;
+    }
+
+    .section-divider {
+      height: 1px;
+      background: linear-gradient(90deg, transparent, var(--color-border), transparent);
+      margin: 0 24px;
+      max-width: 1000px;
+      margin-left: auto;
+      margin-right: auto;
+    }
+
+    .section-label {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      font-size: 0.8rem;
+      font-weight: 600;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      color: var(--color-primary-light);
+      margin-bottom: 12px;
+    }
+
+    .section-label .num {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      width: 28px; height: 28px;
+      background: var(--color-primary);
+      color: #fff;
+      border-radius: 50%;
+      font-size: 0.82rem;
+      font-weight: 700;
+    }
+
+    .section-title {
+      font-size: clamp(1.5rem, 3.5vw, 2rem);
+      font-weight: 800;
+      line-height: 1.4;
+      margin-bottom: 16px;
+    }
+
+    .section-subtitle {
+      font-size: 1rem;
+      color: var(--color-text-muted);
+      margin-bottom: 40px;
+      max-width: 640px;
+    }
+
+    /* ===== Cards ===== */
+    .card {
+      background: var(--color-surface);
+      border: 1px solid var(--color-border);
+      border-radius: var(--radius-lg);
+      overflow: hidden;
+      transition: var(--transition);
+    }
+
+    .card:hover {
+      border-color: rgba(255, 255, 255, 0.12);
+      box-shadow: var(--shadow-card);
+    }
+
+    .card-body { padding: 28px; }
+    .card-body h3 {
+      font-size: 1.15rem;
+      font-weight: 700;
+      margin-bottom: 12px;
+    }
+
+    .card-body p {
+      color: var(--color-text-muted);
+      font-size: 0.95rem;
+    }
+
+    /* ===== Image Grid ===== */
+    .image-grid {
+      display: grid;
+      gap: 16px;
+      margin: 28px 0;
+    }
+
+    .image-grid.cols-2 { grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); }
+    .image-grid.cols-3 { grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); }
+
+    .image-card {
+      position: relative;
+      border-radius: var(--radius-md);
+      overflow: hidden;
+      cursor: pointer;
+      transition: var(--transition);
+    }
+
+    .image-card:hover { transform: translateY(-4px); box-shadow: var(--shadow-card); }
+
+    .image-card img {
+      width: 100%;
+      height: auto;
+      display: block;
+      transition: transform 0.5s ease;
+    }
+
+    .image-card:hover img { transform: scale(1.03); }
+
+    .image-card .caption {
+      position: absolute;
+      bottom: 0;
+      left: 0; right: 0;
+      padding: 40px 16px 12px;
+      background: linear-gradient(to top, rgba(0,0,0,0.8), transparent);
+      font-size: 0.82rem;
+      color: rgba(255,255,255,0.9);
+      font-weight: 500;
+    }
+
+    /* ===== Steps ===== */
+    .steps { margin: 36px 0; }
+
+    .step {
+      display: flex;
+      gap: 20px;
+      padding: 24px 0;
+      border-bottom: 1px solid var(--color-border);
+    }
+
+    .step:last-child { border-bottom: none; }
+
+    .step-num {
+      flex-shrink: 0;
+      width: 44px; height: 44px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      background: linear-gradient(135deg, var(--color-primary), var(--color-primary-light));
+      border-radius: 50%;
+      font-weight: 800;
+      font-size: 1.1rem;
+      color: #fff;
+    }
+
+    .step-content h4 {
+      font-size: 1.05rem;
+      font-weight: 700;
+      margin-bottom: 6px;
+    }
+
+    .step-content p {
+      color: var(--color-text-muted);
+      font-size: 0.92rem;
+    }
+
+    .step-content .key-term {
+      display: inline-block;
+      background: var(--color-surface-2);
+      border: 1px solid var(--color-border);
+      padding: 2px 10px;
+      border-radius: var(--radius-sm);
+      font-size: 0.85rem;
+      font-family: 'Inter', monospace;
+      color: var(--color-accent);
+    }
+
+    /* ===== CTA / Link Button ===== */
+    .mapillary-cta {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 12px;
+      margin: 28px 0;
+    }
+
+    .btn-mapillary {
+      display: inline-flex;
+      align-items: center;
+      gap: 10px;
+      background: var(--color-mapillary);
+      color: #fff;
+      text-decoration: none;
+      padding: 12px 24px;
+      border-radius: var(--radius-sm);
+      font-weight: 600;
+      font-size: 0.92rem;
+      transition: var(--transition);
+    }
+
+    .btn-mapillary:hover {
+      background: var(--color-mapillary-dark);
+      transform: translateY(-2px);
+      box-shadow: 0 6px 20px rgba(5, 203, 99, 0.25);
+    }
+
+    .btn-mapillary svg { width: 18px; height: 18px; }
+
+    .btn-outline {
+      background: transparent;
+      border: 1px solid var(--color-mapillary);
+      color: var(--color-mapillary);
+    }
+
+    .btn-outline:hover {
+      background: rgba(5, 203, 99, 0.1);
+      color: #fff;
+    }
+
+    /* ===== Focus Box (着目) ===== */
+    .focus-box {
+      display: flex;
+      gap: 16px;
+      background: linear-gradient(135deg, rgba(108, 99, 255, 0.08), rgba(0, 212, 170, 0.05));
+      border: 1px solid rgba(108, 99, 255, 0.2);
+      border-radius: var(--radius-md);
+      padding: 24px;
+      margin: 28px 0;
+    }
+
+    .focus-icon {
+      flex-shrink: 0;
+      width: 40px; height: 40px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      background: var(--color-primary);
+      border-radius: 50%;
+      font-size: 1.2rem;
+    }
+
+    .focus-box p {
+      font-size: 0.95rem;
+      line-height: 1.7;
+    }
+
+    .focus-box strong { color: var(--color-primary-light); }
+
+    /* ===== Info Box ===== */
+    .info-box {
+      background: var(--color-surface-2);
+      border-left: 4px solid var(--color-accent);
+      border-radius: 0 var(--radius-sm) var(--radius-sm) 0;
+      padding: 20px 24px;
+      margin: 24px 0;
+      font-size: 0.92rem;
+      color: var(--color-text-muted);
+    }
+
+    .info-box .info-title {
+      font-weight: 700;
+      color: var(--color-accent);
+      font-size: 0.88rem;
+      margin-bottom: 6px;
+    }
+
+    /* ===== Footer ===== */
+    footer {
+      text-align: center;
+      padding: 60px 24px;
+      border-top: 1px solid var(--color-border);
+      color: var(--color-text-dim);
+      font-size: 0.85rem;
+    }
+
+    footer a { color: var(--color-mapillary); text-decoration: none; }
+    footer a:hover { text-decoration: underline; }
+
+    /* ===== Lightbox ===== */
+    .lightbox-overlay {
+      display: none;
+      position: fixed;
+      inset: 0;
+      z-index: 9999;
+      background: rgba(0, 0, 0, 0.92);
+      backdrop-filter: blur(8px);
+      align-items: center;
+      justify-content: center;
+      padding: 24px;
+      cursor: zoom-out;
+    }
+
+    .lightbox-overlay.active { display: flex; }
+
+    .lightbox-overlay img {
+      max-width: 95%;
+      max-height: 90vh;
+      border-radius: var(--radius-md);
+      box-shadow: 0 8px 40px rgba(0, 0, 0, 0.5);
+    }
+
+    .lightbox-close {
+      position: absolute;
+      top: 20px; right: 24px;
+      width: 44px; height: 44px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      background: rgba(255, 255, 255, 0.1);
+      border: none;
+      border-radius: 50%;
+      color: #fff;
+      font-size: 1.5rem;
+      cursor: pointer;
+      transition: var(--transition);
+    }
+
+    .lightbox-close:hover { background: rgba(255, 255, 255, 0.2); }
+
+    /* ===== Animations ===== */
+    @keyframes fadeInUp {
+      from { opacity: 0; transform: translateY(24px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+
+    @keyframes pulse {
+      0%, 100% { opacity: 1; }
+      50% { opacity: 0.4; }
+    }
+
+    .animate-on-scroll {
+      opacity: 0;
+      transform: translateY(24px);
+      transition: opacity 0.7s ease, transform 0.7s ease;
+    }
+
+    .animate-on-scroll.visible {
+      opacity: 1;
+      transform: translateY(0);
+    }
+
+    /* ===== Responsive ===== */
+    @media (max-width: 600px) {
+      .hero { min-height: 50vh; padding: 40px 16px; }
+      section { padding: 48px 0; }
+      .step { flex-direction: column; gap: 12px; }
+      .focus-box { flex-direction: column; gap: 12px; }
+      .image-grid.cols-3 { grid-template-columns: 1fr; }
+    }
+  </style>
+</head>
+<body>
+
+  <!-- ===== HERO ===== -->
+  <header class="hero" id="top">
+    <div class="hero-content">
+      <div class="hero-badge">
+        <span class="dot"></span>
+        地理探究 巻末付録 p.329
+      </div>
+      <h1>全天球パノラマ<br>「<span class="mapillary-text">Mapillary</span>」で<br>世界をみてみよう</h1>
+      <p class="hero-description">
+        「Mapillary（マピラリー）」は、世界中のユーザーがアップロードした街角写真を、位置情報をもとに自動的に地図にマッピングし、
+        そこから写真を自由に閲覧・共有できるサービスです。<br>
+        Mapillaryを使って世界各地の地上の景観を表示し、各地域の自然環境・社会環境の特徴を読み解いてみましょう。
+      </p>
+      <a href="https://www.mapillary.com/" target="_blank" rel="noopener noreferrer" class="hero-link">
+        <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><line x1="2" y1="12" x2="22" y2="12"/><path d="M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z"/></svg>
+        Mapillary を開く
+      </a>
+    </div>
+  </header>
+
+  <!-- ===== NAVIGATION ===== -->
+  <nav class="nav-sticky">
+    <div class="nav-inner">
+      <a href="#howto" class="nav-item">使い方</a>
+      <a href="#paris" class="nav-item">パリ・凱旋門</a>
+      <a href="#brussels" class="nav-item">ブリュッセル</a>
+      <a href="#miyazaki" class="nav-item">宮崎平野</a>
+    </div>
+  </nav>
+
+  <!-- ===== SECTION: 使い方 ===== -->
+  <section id="howto">
+    <div class="container">
+      <div class="animate-on-scroll">
+        <div class="section-label"><span class="num">0</span> 基本操作</div>
+        <h2 class="section-title">Mapillaryの使い方</h2>
+        <p class="section-subtitle">
+          Mapillaryは、Webブラウザだけあれば誰でも無料で使えます。地図上の「緑色のマーク」が投稿写真の位置を示しています。
+        </p>
+      </div>
+
+      <div class="card animate-on-scroll">
+        <div class="image-grid cols-3" style="margin:0;">
+          <div class="image-card">
+            <img src="images/paris-01a.png"
+                 alt="Mapillary 操作手順❶ 地図の拡大" loading="lazy">
+            <div class="caption">❶ 地図を拡大</div>
+          </div>
+          <div class="image-card">
+            <img src="images/paris-01b.png"
+                 alt="Mapillary 操作手順❷ フィルター設定" loading="lazy">
+            <div class="caption">❷ フィルター設定</div>
+          </div>
+          <div class="image-card">
+            <img src="images/paris-01c.png"
+                 alt="Mapillary 操作手順❸ パノラマ閲覧" loading="lazy">
+            <div class="caption">❸ パノラマ閲覧</div>
+          </div>
+        </div>
+        <div class="card-body">
+          <div class="steps">
+            <div class="step">
+              <div class="step-num">1</div>
+              <div class="step-content">
+                <h4>地図を拡大して写真を探す</h4>
+                <p>地図をスクロール＆ズームして見たい場所に移動しましょう。地図上の<strong style="color:var(--color-mapillary);">緑色のドット</strong>が、投稿された写真の位置です。ドットをクリックすると、その場所の写真を閲覧することができます。</p>
+              </div>
+            </div>
+            <div class="step">
+              <div class="step-num">2</div>
+              <div class="step-content">
+                <h4>360°パノラマだけを探す</h4>
+                <p>左上の <span class="key-term">Filter imagery</span>（画像のしぼりこみ）をクリックし、<span class="key-term">Show 360° panoramas only</span> をオンにすると、全天球パノラマ写真だけを表示できます。周囲を見まわせるのでおすすめです！</p>
+              </div>
+            </div>
+            <div class="step">
+              <div class="step-num">3</div>
+              <div class="step-content">
+                <h4>写真を再生・操作する</h4>
+                <p>写真が表示されたら、画面上部の再生ボタン <strong>▶</strong> で撮影順に自動再生したり、ドラッグして周囲を見まわしたりすることができます。まるでその場にいるかのように街を歩いてみましょう。</p>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <div class="section-divider"></div>
+
+  <!-- ===== SECTION: パリ・凱旋門 ===== -->
+  <section id="paris">
+    <div class="container">
+      <div class="animate-on-scroll">
+        <div class="section-label"><span class="num">1</span> 事例紹介</div>
+        <h2 class="section-title">Mapillaryでみるパリ・凱旋門</h2>
+        <p class="section-subtitle">
+          フランス・パリのエトワール広場に位置する凱旋門（Arc de Triomphe）。
+          12本の大通りが放射状に伸びる壮大なロータリーを、Mapillaryで体験してみましょう。
+        </p>
+      </div>
+
+      <div class="image-grid cols-3 animate-on-scroll">
+        <div class="image-card">
+          <img src="images/paris-01a.png"
+               alt="凱旋門 地図ビュー" loading="lazy">
+          <div class="caption">地図で撮影地点を確認</div>
+        </div>
+        <div class="image-card">
+          <img src="images/paris-01b.png"
+               alt="凱旋門 フィルター画面" loading="lazy">
+          <div class="caption">360°パノラマをフィルター</div>
+        </div>
+        <div class="image-card">
+          <img src="images/paris-01c.png"
+               alt="凱旋門 パノラマビュー" loading="lazy">
+          <div class="caption">パノラマで凱旋門を閲覧</div>
+        </div>
+      </div>
+
+      <div class="info-box animate-on-scroll">
+        <div class="info-title">💡 ポイント</div>
+        エトワール広場では、凱旋門を中心に12本もの大通りが星形（Étoile＝星）に広がっています。
+        Mapillaryのパノラマビューでは、この放射状の道路構造を地上から体感できます。
+      </div>
+
+      <div class="mapillary-cta animate-on-scroll">
+        <a href="https://www.mapillary.com/app/?lat=48.873561100766&lng=2.296131369172&z=17&focus=map&panos=true&pKey=4183757048351826&x=0.9010922704647417&y=0.4758993753022572&zoom=0"
+           target="_blank" rel="noopener noreferrer" class="btn-mapillary">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"/><polyline points="15 3 21 3 21 9"/><line x1="10" y1="14" x2="21" y2="3"/></svg>
+          Mapillaryで凱旋門をみる（地図付き）
+        </a>
+      </div>
+    </div>
+  </section>
+
+  <div class="section-divider"></div>
+
+  <!-- ===== SECTION: ブリュッセル ===== -->
+  <section id="brussels">
+    <div class="container">
+      <div class="animate-on-scroll">
+        <div class="section-label"><span class="num">2</span> 外国の街並み</div>
+        <h2 class="section-title">Mapillaryでみるブリュッセルの街並み</h2>
+        <p class="section-subtitle">
+          ベルギーの首都ブリュッセルの街並みを観察してみましょう。
+          道路標識や看板に注目すると、この国ならではの特徴が見えてきます。
+        </p>
+      </div>
+
+      <div class="image-grid cols-3 animate-on-scroll">
+        <div class="image-card">
+          <img src="images/brussels-01a.png"
+               alt="ブリュッセル 街並み全景" loading="lazy">
+          <div class="caption">ブリュッセルの街並み全景</div>
+        </div>
+        <div class="image-card">
+          <img src="images/brussels-02a.png"
+               alt="ブリュッセル 道路標識" loading="lazy">
+          <div class="caption">道路標識の拡大</div>
+        </div>
+        <div class="image-card">
+          <img src="images/brussels-03a.png"
+               alt="ブリュッセル 看板" loading="lazy">
+          <div class="caption">街の看板にも注目</div>
+        </div>
+      </div>
+
+      <div class="focus-box animate-on-scroll">
+        <div class="focus-icon">🔍</div>
+        <div>
+          <p><strong>着目：</strong>道路標識にいくつかの言語が用いられているのはなぜだろうか？</p>
+          <p style="margin-top:8px;">
+            ベルギーは<strong>オランダ語（フラマン語）</strong>・<strong>フランス語</strong>・<strong>ドイツ語</strong>の3つの公用語をもつ多言語国家です。
+            首都ブリュッセルは公式にオランダ語とフランス語の二言語地域に指定されており、道路標識や公共案内にも両言語が併記されています。
+            Mapillaryの写真で実際に確認してみましょう。
+          </p>
+        </div>
+      </div>
+
+      <div class="mapillary-cta animate-on-scroll">
+        <a href="https://www.mapillary.com/app/?lat=50.84583170000002&lng=4.35695469999996&z=17&mapStyle=Mapillary+light&focus=photo&panos=true&pKey=2845201588945155&x=0.31672441642154336&y=0.38763670314631526&zoom=0.012254901960784314"
+           target="_blank" rel="noopener noreferrer" class="btn-mapillary">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"/><polyline points="15 3 21 3 21 9"/><line x1="10" y1="14" x2="21" y2="3"/></svg>
+          Mapillaryでブリュッセルをみる
+        </a>
+      </div>
+    </div>
+  </section>
+
+  <div class="section-divider"></div>
+
+  <!-- ===== SECTION: 宮崎平野 ===== -->
+  <section id="miyazaki">
+    <div class="container">
+      <div class="animate-on-scroll">
+        <div class="section-label"><span class="num">3</span> 地形と土地利用</div>
+        <h2 class="section-title">Mapillaryでみる宮崎平野の土地利用</h2>
+        <p class="section-subtitle">
+          宮崎平野北部の2つの地点（A・B）の景観をMapillaryで比較し、
+          自然地形に対してどのような土地利用が行われているかを観察してみましょう。
+        </p>
+      </div>
+
+      <!-- 地理院地図 -->
+      <div class="card animate-on-scroll" style="margin-bottom:24px;">
+        <div class="image-card">
+          <img src="images/miyazaki-gsi-map.png"
+               alt="宮崎平野 地理院地図 地形分類" loading="lazy">
+          <div class="caption">地理院地図の地形分類（自然地形）での宮崎平野北部</div>
+        </div>
+      </div>
+
+      <!-- 地点A・B並列 -->
+      <div class="image-grid cols-2 animate-on-scroll">
+        <div class="card">
+          <div class="image-card">
+            <img src="images/miyazaki-01a.png"
+                 alt="宮崎平野 地点Aの景観" loading="lazy">
+            <div class="caption">地点 A の景観</div>
+          </div>
+          <div class="card-body">
+            <h3>地点 A</h3>
+            <p>地図上で地点Aの周辺地形を確認し、Mapillaryの写真からどのような土地利用がなされているか観察してみましょう。</p>
+            <div class="mapillary-cta" style="margin-top:16px;margin-bottom:0;">
+              <a href="https://www.mapillary.com/app/?lat=32.0037906&lng=131.4770972&z=18.09615118157033&mapStyle=Mapillary+light&focus=photo&panos=true&pKey=151289893828952&x=0.820590765581557&y=0.4692308128047033&zoom=0.012254901960784314&menu=false"
+                 target="_blank" rel="noopener noreferrer" class="btn-mapillary" style="font-size:0.85rem;padding:10px 18px;">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" width="16" height="16"><path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"/><polyline points="15 3 21 3 21 9"/><line x1="10" y1="14" x2="21" y2="3"/></svg>
+                地点Aを開く
+              </a>
+            </div>
+          </div>
+        </div>
+        <div class="card">
+          <div class="image-card">
+            <img src="images/miyazaki-02a.png"
+                 alt="宮崎平野 地点Bの景観" loading="lazy">
+            <div class="caption">地点 B の景観</div>
+          </div>
+          <div class="card-body">
+            <h3>地点 B</h3>
+            <p>地点Bでは地点Aとはまったく異なる景観が広がっています。地形条件の違いに注目しながら比較してみましょう。</p>
+            <div class="mapillary-cta" style="margin-top:16px;margin-bottom:0;">
+              <a href="https://www.mapillary.com/app/?lat=31.991563146837834&lng=131.4738222691907&z=17.65740066750436&mapStyle=Mapillary+light&focus=photo&panos=true&pKey=568299900956880&x=0.33363775028338166&y=0.5526619283403744&zoom=0.5750614089260047&menu=false"
+                 target="_blank" rel="noopener noreferrer" class="btn-mapillary" style="font-size:0.85rem;padding:10px 18px;">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" width="16" height="16"><path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"/><polyline points="15 3 21 3 21 9"/><line x1="10" y1="14" x2="21" y2="3"/></svg>
+                地点Bを開く
+              </a>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="focus-box animate-on-scroll">
+        <div class="focus-icon">🔍</div>
+        <div>
+          <p><strong>着目：</strong>地点A・Bの土地利用にはどのような違いがあるだろうか？</p>
+          <p style="margin-top:8px;">
+            地理院地図の地形分類図で、地点Aと地点Bの周辺がどのような自然地形に分類されているかを確認しましょう。
+            自然堤防・後背湿地・扇状地・三角州など、地形の種類によって適した土地利用の形態が異なることがわかります。
+            Mapillaryの写真と地形分類図を見比べて、地形と土地利用の関係を考えてみましょう。
+          </p>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ===== FOOTER ===== -->
+  <footer>
+    <p>地理探究教科書 巻末付録「地図とGISの理解を深める」 p.329 解説ページ</p>
+    <p style="margin-top:8px;">
+      Mapillary: <a href="https://www.mapillary.com/" target="_blank" rel="noopener noreferrer">https://www.mapillary.com/</a>
+    </p>
+    <p style="margin-top:4px;font-size:0.78rem;color:var(--color-text-dim);">
+      ※ Mapillaryのサービス内容・画面構成は変更される場合があります。
+    </p>
+  </footer>
+
+  <!-- ===== LIGHTBOX ===== -->
+  <div class="lightbox-overlay" id="lightbox">
+    <button class="lightbox-close" aria-label="閉じる">&times;</button>
+    <img src="" alt="拡大画像" id="lightbox-img">
+  </div>
+
+  <!-- ===== JavaScript ===== -->
+  <script>
+    // Scroll animation
+    const observer = new IntersectionObserver((entries) => {
+      entries.forEach(entry => {
+        if (entry.isIntersecting) {
+          entry.target.classList.add('visible');
+        }
+      });
+    }, { threshold: 0.1 });
+
+    document.querySelectorAll('.animate-on-scroll').forEach(el => observer.observe(el));
+
+    // Lightbox
+    const lightbox = document.getElementById('lightbox');
+    const lightboxImg = document.getElementById('lightbox-img');
+
+    document.querySelectorAll('.image-card').forEach(card => {
+      card.addEventListener('click', () => {
+        const img = card.querySelector('img');
+        if (img) {
+          lightboxImg.src = img.src;
+          lightboxImg.alt = img.alt;
+          lightbox.classList.add('active');
+        }
+      });
+    });
+
+    lightbox.addEventListener('click', (e) => {
+      if (e.target !== lightboxImg) {
+        lightbox.classList.remove('active');
+      }
+    });
+
+    document.addEventListener('keydown', (e) => {
+      if (e.key === 'Escape') lightbox.classList.remove('active');
+    });
+
+    // Active nav highlight
+    const navItems = document.querySelectorAll('.nav-item');
+    const sections = document.querySelectorAll('section[id]');
+
+    const navObserver = new IntersectionObserver((entries) => {
+      entries.forEach(entry => {
+        if (entry.isIntersecting) {
+          navItems.forEach(item => item.classList.remove('active'));
+          const activeNav = document.querySelector(`.nav-item[href="#${entry.target.id}"]`);
+          if (activeNav) activeNav.classList.add('active');
+        }
+      });
+    }, { rootMargin: '-40% 0px -60% 0px' });
+
+    sections.forEach(section => navObserver.observe(section));
+
+    // Notify parent window of height for iframe auto-resize
+    function notifyHeight() {
+      const height = document.documentElement.scrollHeight;
+      window.parent.postMessage({ type: 'resize', height: height }, '*');
+    }
+    window.addEventListener('load', notifyHeight);
+    window.addEventListener('resize', notifyHeight);
+    // Also observe DOM changes
+    new MutationObserver(notifyHeight).observe(document.body, { childList: true, subtree: true });
+  </script>
+
+</body>
+</html>
